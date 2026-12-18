@@ -76,12 +76,14 @@ def main(argv: list[str]) -> int:
 
     MOJO_CHECK_ENTRYPOINTS  os.pathsep-separated globs; other files are skipped.
     MOJO_CHECK_INCLUDE      os.pathsep-separated -I directories.
+    MOJO_CHECK_WARNINGS     set to also print warnings/notes (reported as errors by Trunk).
     MOJO_CHECK_PACKAGES     os.pathsep-separated `name=dir`; each is exposed as
                             package `name` via a temp symlink dir passed as -I.
     """
     split = lambda k: [x for x in os.environ.get(k, "").split(os.pathsep) if x]
     patterns = split("MOJO_CHECK_ENTRYPOINTS")
     include = split("MOJO_CHECK_INCLUDE")
+    show_all = bool(os.environ.get("MOJO_CHECK_WARNINGS"))
     found = False
     with tempfile.TemporaryDirectory() as tmp:
         for spec in split("MOJO_CHECK_PACKAGES"):
@@ -93,6 +95,9 @@ def main(argv: list[str]) -> int:
             if not is_entrypoint(path, patterns):
                 continue
             for d in check_file(path, include=include):
+                # Warnings/notes only fail nothing; hide them unless asked.
+                if d.severity != "error" and not show_all:
+                    continue
                 print(d.format())
                 found = found or d.severity == "error"
     return 1 if found else 0
