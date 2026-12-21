@@ -14,7 +14,10 @@ lint:
           parse_regex: "(?P<path>.+?):(?P<line>\\d+):(?P<col>\\d+): (?P<severity>error|warning|note): (?P<message>.*)"
           success_codes: [0, 1]
           run: python3 ${plugin}/mojo_check.py ${target}
-          batch: false
+          # One process for all targets: mojo_check.py loops argv and
+          # spawns one `mojo build` per entry point itself. Batch mode
+          # avoids one Trunk/python startup per file.
+          batch: true
           read_output_from: stdout
           disable_upstream: true
       suggest_if: never
