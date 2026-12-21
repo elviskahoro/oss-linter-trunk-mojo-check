@@ -1,0 +1,14 @@
+plugin.yaml
+  h_2de9cc37cded86 17-20
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ca835a27b85ee4d369c23d81ea891b912cf6ef04",
+  "prompts": {},
+  "humans": {
+    "h_2de9cc37cded86": {
+      "author": "elvis kahoro <github@elvis.ai>"
+    }
+  }
+}
