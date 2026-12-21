@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import fnmatch
 import os
+from concurrent.futures import ThreadPoolExecutor
 import re
 import subprocess
 import sys
@@ -91,10 +92,20 @@ def main(argv: list[str]) -> int:
             os.symlink(os.path.abspath(target), os.path.join(tmp, name))
             if tmp not in include:
                 include.append(tmp)
-        for path in argv:
-            if not is_entrypoint(path, patterns):
-                continue
-            for d in check_file(path, include=include):
+        paths = [p for p in argv if is_entrypoint(p, patterns)]
+        # Batch mode (plugin.yaml) hands us every file in one process, so
+        # parallelism is our job now: `mojo build` is a subprocess, so a
+        # thread pool overlaps the compiler invocations. MOJO_CHECK_JOBS
+        # overrides the worker count (default: one per CPU).
+        try:
+            jobs = int(os.environ.get("MOJO_CHECK_JOBS") or (os.cpu_count() or 1))
+        except ValueError:
+            jobs = os.cpu_count() or 1
+        jobs = max(1, jobs)
+        with ThreadPoolExecutor(max_workers=jobs) as pool:
+            results = list(pool.map(lambda p: check_file(p, include=include), paths))
+        for ds in results:
+            for d in ds:
                 # Warnings/notes only fail nothing; hide them unless asked.
                 if d.severity != "error" and not show_all:
                     continue
